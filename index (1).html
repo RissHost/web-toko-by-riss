@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>TOKO RISS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --neon1:#00fff0; --neon2:#7a00ff; --neon3:#ff007a;
+    --bg:#0a0b10; --card:#0f111a; --muted:#b8c1ec;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0; font-family:Poppins,system-ui,Segoe UI,Roboto,Arial,sans-serif;
+    background:var(--bg); color:#fff; overflow-x:hidden;
+  }
+
+  /* ===== STARFIELD CANVAS (galaxy) ===== */
+  #starCanvas{
+    position:fixed; inset:0; z-index:-2; pointer-events:none;
+    filter: saturate(1.2) brightness(1.05);
+  }
+  /* Vignette halus biar fokus ke tengah */
+  .vignette:before{
+    content:""; position:fixed; inset:-10vmax; z-index:-1;
+    background: radial-gradient(ellipse at center, transparent 40%, rgba(0,0,0,.65) 100%);
+    pointer-events:none;
+  }
+
+  /* ===== PARALLAX LAYERS ===== */
+  .parallax-layer{
+    position:fixed; inset:0; z-index:-1; pointer-events:none; opacity:.25;
+    background:
+      radial-gradient(600px 300px at 10% 20%,rgba(122,0,255,.35),transparent 50%),
+      radial-gradient(500px 350px at 80% 70%,rgba(0,255,240,.25),transparent 55%),
+      radial-gradient(400px 280px at 30% 85%,rgba(255,0,122,.25),transparent 60%);
+    transition: transform .15s linear;
+  }
+
+  /* ===== MARQUEE PREMIUM ===== */
+  .marquee-wrap{
+    position:relative; overflow:hidden; border-block:1.5px solid transparent;
+    border-image: linear-gradient(90deg,var(--neon3),var(--neon1),var(--neon2)) 1;
+    background:linear-gradient(90deg,transparent,rgba(255,255,255,.04),transparent);
+  }
+  .marquee{
+    display:flex; gap:4rem; white-space:nowrap; padding:12px 0;
+    font-weight:700; letter-spacing:.3px;
+    background:linear-gradient(90deg,var(--neon3),var(--neon1),var(--neon2),var(--neon3));
+    background-size:300% 100%;
+    -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+    animation: hue 6s ease-in-out infinite alternate, scroll 18s linear infinite;
+  }
+  @keyframes scroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+  @keyframes hue{0%{background-position:0%}100%{background-position:100%}}
+
+  /* ===== CONTAINER & CARDS ===== */
+  .container{max-width:1060px; margin:80px auto; padding:0 20px}
+  .hero{
+    text-align:center; margin-bottom:28px; opacity:0; transform:translateY(20px);
+    animation: reveal .8s .2s ease forwards;
+  }
+  .hero h1{
+    font-size:clamp(28px,5vw,52px); margin:0 0 10px;
+    text-shadow:0 0 10px rgba(0,255,240,.2),0 0 22px rgba(122,0,255,.25);
+  }
+  .hero p{color:var(--muted); margin:0 auto 18px; max-width:720px}
+
+  .grid{
+    display:grid; gap:16px;
+    grid-template-columns:repeat(auto-fit,minmax(260px,1fr));
+  }
+  .card{
+    background: linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.02));
+    border:1px solid rgba(255,255,255,.08);
+    border-radius:18px; padding:18px;
+    box-shadow: 0 10px 30px rgba(0,0,0,.35);
+    backdrop-filter: blur(6px);
+    transform: translateY(14px) scale(.97);
+    opacity:0; animation: reveal .7s ease forwards;
+  }
+  .card:nth-child(1){animation-delay:.25s}
+  .card:nth-child(2){animation-delay:.35s}
+  .card:nth-child(3){animation-delay:.45s}
+  .card h3{margin:4px 0 10px}
+  .muted{color:var(--muted); font-size:14.5px}
+
+  @keyframes reveal{
+    to{opacity:1; transform:translateY(0) scale(1)}
+  }
+
+  /* ===== BUTTON NEON + RIPPLE ===== */
+  .btn{
+    position:relative; display:inline-flex; align-items:center; gap:10px;
+    padding:13px 18px; border-radius:999px; border:none; cursor:pointer;
+    font-weight:700; color:#0c1021; background:#fff; isolation:isolate;
+    transition: transform .16s ease, box-shadow .2s ease;
+    box-shadow: 0 10px 35px rgba(0,255,240,.18), inset 0 0 0 2px rgba(255,255,255,.2);
+  }
+  .btn .shine{
+    position:absolute; inset:-2px; border-radius:inherit; z-index:-1;
+    background: linear-gradient(135deg,var(--neon1),var(--neon2),var(--neon3));
+    filter: blur(12px); opacity:.6;
+  }
+  .btn:hover{transform:translateY(-2px) scale(1.03)}
+  .btn:active{transform:translateY(0) scale(.98)}
+  .ripple{
+    position:absolute; border-radius:50%; transform:translate(-50%,-50%);
+    pointer-events:none; width:14px; height:14px; background:rgba(255,255,255,.6);
+    animation:ripple .55s ease-out forwards;
+    mix-blend-mode: screen;
+  }
+  @keyframes ripple{
+    to{opacity:0; width:260px; height:260px}
+  }
+
+  .btn-row{display:flex; flex-wrap:wrap; gap:12px}
+
+  /* ===== TOAST NOTIF ===== */
+  .toast{
+    position:fixed; left:50%; bottom:26px; transform:translateX(-50%) translateY(20px);
+    background:rgba(12,16,33,.85); border:1px solid rgba(255,255,255,.12);
+    color:#fff; padding:10px 14px; border-radius:12px; backdrop-filter:blur(8px);
+    box-shadow:0 10px 30px rgba(0,0,0,.35);
+    display:none; opacity:0; z-index:9999;
+  }
+  .toast.show{display:block; animation:toastIn .25s ease forwards}
+  @keyframes toastIn{to{opacity:1; transform:translateX(-50%) translateY(0)}}
+
+  /* ===== MODAL QRIS SLIDE-UP + BLUR ===== */
+  .modal{
+    position:fixed; inset:0; display:none; place-items:end center; z-index:9998;
+    background: rgba(0,0,0,.55); backdrop-filter: blur(4px);
+  }
+  .modal.open{display:grid; animation:fadeIn .25s ease}
+  @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+
+  .sheet{
+    width:min(560px,94vw); background:rgba(16,18,30,.88);
+    border:1px solid rgba(255,255,255,.12);
+    border-radius:22px 22px 0 0; padding:18px 16px 22px;
+    box-shadow:0 -10px 40px rgba(0,0,0,.5), 0 0 30px rgba(122,0,255,.25);
+    transform:translateY(100%); animation: slideUp .45s cubic-bezier(.2,.8,.2,1) forwards;
+  }
+  @keyframes slideUp{to{transform:translateY(0)}}
+
+  .sheet header{
+    display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:8px;
+  }
+  .x{
+    appearance:none; border:none; width:36px; height:36px; border-radius:10px;
+    background:linear-gradient(135deg,rgba(255,255,255,.1),rgba(255,255,255,.05));
+    color:#fff; cursor:pointer; font-size:20px;
+  }
+  .qris-img{
+    display:block; margin:8px auto 0; width:min(460px,88vw); aspect-ratio:1/1;
+    background:#111; border-radius:16px; object-fit:cover;
+    box-shadow: 0 0 30px rgba(0,255,240,.25), 0 0 60px rgba(122,0,255,.18);
+    animation:pulse 2.2s ease-in-out infinite;
+  }
+  @keyframes pulse{
+    0%,100%{transform:scale(1); box-shadow:0 0 26px rgba(0,255,240,.22)}
+    50%{transform:scale(1.02); box-shadow:0 0 48px rgba(122,0,255,.28)}
+  }
+
+  /* ===== FOOTER MINI ===== */
+  footer{opacity:.7; font-size:13px; text-align:center; margin:42px 0 30px}
+</style>
+</head>
+<body class="vignette">
+  <!-- Galaxy -->
+  <canvas id="starCanvas"></canvas>
+  <div class="parallax-layer" id="fx"></div>
+
+  <!-- Marquee -->
+  <div class="marquee-wrap">
+    <div class="marquee">
+      <span>🚀 Selamat Datang Di Web Payment RissHosting</span>
+      <span>🔥 Promo spesial hari ini</span>
+      <span>💎 Scan QRIS & salin GOPAY,DANA cepat</span>
+      <span>✨ Animasi halus + neon vibes</span>
+    </div>
+  </div>
+
+  <div class="container">
+    <section class="hero">
+      <h1>Jika Ingin Order Silahkan Scan Atau Salin Payment Kami</h1>
+      
+      <div class="btn-row" style="justify-content:center; margin-top:12px;">
+        <button class="btn" id="btnCopy">
+          <span class="shine"></span>💰 Salin Nomor DANA
+        </button>
+        <button class="btn" id="btnQris">
+          <span class="shine"></span>📷 Lihat QRIS
+        </button>
+      </div>
+    </section>
+
+    <div class="grid" style="margin-top:26px;">
+      <div class="card">
+        <h3>FORRSELLL</h3>
+        <li>SC ZODIACK</li>
+        <li>SC VEIND</li>
+        <li>SC POISON</li>
+        <li>WEB PAYMENT</li>
+        <li>PANEL PTERODACTYL</li>
+        <li>DLL</li>
+      </div>
+      <div class="card">
+        <h3>OPEN ALL TITLE</h3>
+        <li>SC ZODIACK</li>
+        <li>SC VEIND</li>
+        <li>SC POISON</li>
+        <li>PANEL PTERODACTYL</li>
+        <li>DLL</li>
+      </div>
+      <div class="card">
+        <h3>OPEN P.O</h3>
+        <li>SC ZODIACK</li>
+        <li>SC VEIND</li>
+        <li>SC POISON</li>
+      </div>
+      <div class="card">
+        <h3>TQTO</h3>
+        <li>lwk (HAMA)</li>
+        <li>rafzz07 (RIPPER 12K)
+      </div>
+    </div>
+  </div>
+
+<!-- Toast -->
+  <div id="toast" class="toast">✅ Nomor GOPAY disalin: <b>085719022499</b></div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast">✅ Nomor DANA disalin: <b>085894079185</b></div>
+
+  <!-- Modal QRIS -->
+  <div id="qrisModal" class="modal" aria-hidden="true">
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="qrisTitle">
+      <header>
+        <h3 id="qrisTitle">QRIS Pembayaran</h3>
+        <button class="x" id="closeQris" aria-label="Tutup modal">✕</button>
+      </header>
+      <!-- GANTI URL DI BAWAH INI -->
+      <img class="qris-img" src="https://files.catbox.moe/bz4l61.jpg" alt="QRIS">
+      <div style="display:flex; gap:10px; justify-content:center; margin-top:14px">
+        <button class="btn" id="copyQrisBtn"><span class="shine"></span>🔗 Salin Link QRIS</button>
+        <button class="btn" id="saveQrisBtn"><span class="shine"></span>⬇️ Download QRIS</button>
+      </div>
+      <p class="muted" style="text-align:center; margin-top:10px">Klik luar area untuk menutup.</p>
+    </div>
+  </div>
+
+  <footer>© RissHosting </footer>
+
+<script>
+/* ========= STARFIELD ========= */
+const c = document.getElementById('starCanvas');
+const cx = c.getContext('2d');
+let W, H, stars=[];
+const colors = ['#ff004c','#ff8a00','#ffee00','#48ff00','#00ffd5','#00a2ff','#7a00ff','#ff00ab'];
+function resize(){ W= c.width = innerWidth; H = c.height = innerHeight; }
+resize(); addEventListener('resize', resize);
+
+function newStar(){ 
+  return { x: Math.random()*W, y: Math.random()*H, r: Math.random()*1.6+0.6, s: Math.random()*0.8+0.2, col: colors[(Math.random()*colors.length)|0] };
+}
+for(let i=0;i<180;i++) stars.push(newStar());
+
+(function draw(){
+  cx.clearRect(0,0,W,H);
+  for(const st of stars){
+    cx.beginPath(); cx.fillStyle = st.col; cx.globalAlpha = .9;
+    cx.arc(st.x, st.y, st.r, 0, Math.PI*2); cx.fill();
+    st.y += st.s; if(st.y>H){ st.y = -2; st.x = Math.random()*W; st.r = Math.random()*1.6+0.6; st.s = Math.random()*0.8+0.2; st.col = colors[(Math.random()*colors.length)|0]; }
+  }
+  requestAnimationFrame(draw);
+})();
+
+/* ========= PARALLAX ========= */
+const fx = document.getElementById('fx');
+document.addEventListener('mousemove', (e)=>{
+  const x = (e.clientX / innerWidth - .5) * 10;
+  const y = (e.clientY / innerHeight - .5) * 10;
+  fx.style.transform = `translate(${x}px, ${y}px)`;
+});
+
+/* ========= BUTTON RIPPLE + TOAST ========= */
+function ripple(e){
+  const r = document.createElement('span');
+  r.className = 'ripple';
+  r.style.left = e.offsetX+'px';
+  r.style.top  = e.offsetY+'px';
+  e.currentTarget.appendChild(r);
+  setTimeout(()=>r.remove(), 600);
+}
+const toast = document.getElementById('toast');
+function showToast(msg){
+  toast.innerHTML = msg;
+  toast.classList.add('show');
+  setTimeout(()=>{toast.classList.remove('show'); setTimeout(()=>toast.style.display='none',80)}, 1600);
+  toast.style.display='block';
+}
+
+/* ========= COPY DANA ========= */
+const btnCopy = document.getElementById('btnCopy');
+btnCopy.addEventListener('click', (e)=>{
+  ripple(e);
+  const dana = '085894079185';
+  navigator.clipboard.writeText(dana).then(()=>{
+    showToast('✅ Nomor DANA disalin: <b>'+dana+'</b>');
+  });
+});
+
+/* ========= MODAL QRIS ========= */
+const qrisModal = document.getElementById('qrisModal');
+const btnQris   = document.getElementById('btnQris');
+const closeQris = document.getElementById('closeQris');
+
+btnQris.addEventListener('click',(e)=>{ ripple(e); openQris(); });
+closeQris.addEventListener('click',()=> closeQrisFn());
+qrisModal.addEventListener('click',(e)=>{ if(e.target===qrisModal) closeQrisFn(); });
+
+function openQris(){ qrisModal.classList.add('open'); qrisModal.setAttribute('aria-hidden','false'); }
+function closeQrisFn(){ qrisModal.classList.remove('open'); qrisModal.setAttribute('aria-hidden','true'); }
+
+/* Copy / Download QRIS */
+document.getElementById('copyQrisBtn').addEventListener('click', (e)=>{
+  ripple(e);
+  const url = document.querySelector('.qris-img').src;
+  navigator.clipboard.writeText(url).then(()=> showToast('🔗 Link QRIS disalin!'));
+});
+document.getElementById('saveQrisBtn').addEventListener('click', (e)=>{
+  ripple(e);
+  const url = document.querySelector('.qris-img').src;
+  const a = document.createElement('a'); a.href=url; a.download='QRIS.jpg'; document.body.appendChild(a);
+  a.click(); a.remove();
+});
+</script>
+</body>
+</html>
